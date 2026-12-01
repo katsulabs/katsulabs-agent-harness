@@ -28,6 +28,11 @@ run 2 Backend "$(editj client/a.js)" "BE client denied"
 run 0 Contract "$(editj x/api-spec/openapi.yaml)" "contract nested openapi allowed"
 run 2 Contract "$(editj server/a.js)" "contract server denied"
 run 0 Frontend "$(editj apps/web/a.tsx)" "FE web allowed"
+run 0 Backend "$(editj sample/server/users.js)" "BE sample server allowed"
+run 2 Backend "$(editj sample/api-spec/users.yaml)" "BE sample spec denied"
+run 0 Contract "$(editj sample/api-spec/users.yaml)" "contract sample spec allowed"
+run 2 Contract "$(editj sample/server/users.js)" "contract sample server denied"
+run 0 Frontend "$(editj sample/client/user-list.html)" "FE sample client allowed"
 run 2 Nope "$(editj a)" "unknown role denied"
 run 0 "" "$(editj anything)" "no role passes"
 
@@ -39,5 +44,5 @@ HARNESS_AUDIT_LOG="$log" bash "$ROOT/scripts/guard-tool.sh" <<<"$(bashj 'git pus
 HARNESS_AUDIT_LOG="$log" bash "$ROOT/scripts/guard-tool.sh" <<<"$(bashj 'git status')" >/dev/null 2>&1
 [[ "$(wc -l <"$log" | tr -d ' ')" == "1" ]] || { echo "FAIL: audit log on allow"; fails=$((fails + 1)); }
 
-if [[ $fails -eq 0 ]]; then echo "PASS: guard-tool (15 cases)"; exit 0; fi
+if [[ $fails -eq 0 ]]; then echo "PASS: guard-tool (20 cases)"; exit 0; fi
 echo "FAIL: guard-tool ($fails)"; exit 1

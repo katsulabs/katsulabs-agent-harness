@@ -10,6 +10,7 @@
 
 | 티켓 | DoD |
 |------|-----|
+| TB-009 | 가드 역할 범위에 `sample/**` 추가 — HARNESS_ROLE로 sample 편집 가능 |
 | TB-008 | E2E 연습: users 목록 `q` 검색 — Contract→Backend, handoff·eval 완주 |
 | TB-007 | MCP 가이드 보강 — 도입 기준·신뢰 경계·권한·토큰 비용 |
 | TB-006 | LLM eval A/B(`--ab`/`--bare`) — 컨텍스트 유무 효과 측정 |

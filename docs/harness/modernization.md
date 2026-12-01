@@ -30,6 +30,7 @@
 
 - 차단은 exit code 2 + stderr 메시지 (Claude Code 훅 규약). `HARNESS_ROLE` 미설정(메인 세션)은 범위 검사 통과.
 - 서브에이전트 디스패치 시 역할을 환경변수로 전달: `HARNESS_ROLE=Backend claude ...`.
+- `sample/` 연습 앱은 루트 기준 패턴에 안 걸리므로 `role-scopes.json`에 `sample/{server,api-spec,client}/**`를 따로 둔다 (TB-009). `AGENTS.md`·`.mdc` globs는 실제 앱 경로만 유지 — `SCOPE_SYNC`는 이 추가 항목을 검사하지 않는다.
 - **한계:** Bash 가드는 문자열 휴리스틱이다. 따옴표·heredoc 안의 `git push --force` 같은 텍스트도 오탐할 수 있고, `sh -c` 등 우회는 못 막는다. 최후 방어선은 여전히 branch protection·CI. 테스트: `eval/guard-tool.test.sh`.
 - Cursor 훅(`.cursor/hooks.json`)은 기존 stop 훅 유지. PreToolUse 대응은 미구현.
 
