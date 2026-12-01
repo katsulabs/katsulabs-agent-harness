@@ -13,6 +13,10 @@ paths:
         - name: size
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: q
+          in: query
+          description: 이름 부분 일치 (대소문자 무시)
+          schema: { type: string }
       responses:
         '200':
           description: OK

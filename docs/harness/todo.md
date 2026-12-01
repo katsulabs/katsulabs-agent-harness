@@ -10,6 +10,7 @@
 
 | 티켓 | DoD |
 |------|-----|
+| TB-008 | E2E 연습: users 목록 `q` 검색 — Contract→Backend, handoff·eval 완주 |
 | TB-004 | AGENTS.md 프로젝트 정보 채움 |
 | TB-003 | README에 한계 명시 — LLM 실호출 미검증·플랫폼 범위 |
 
