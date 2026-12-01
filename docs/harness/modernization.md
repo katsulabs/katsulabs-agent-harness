@@ -33,6 +33,12 @@
 - **한계:** Bash 가드는 문자열 휴리스틱이다. 따옴표·heredoc 안의 `git push --force` 같은 텍스트도 오탐할 수 있고, `sh -c` 등 우회는 못 막는다. 최후 방어선은 여전히 branch protection·CI. 테스트: `eval/guard-tool.test.sh`.
 - Cursor 훅(`.cursor/hooks.json`)은 기존 stop 훅 유지. PreToolUse 대응은 미구현.
 
+### 권한·감사 로그 (TB-005)
+
+- `.claude/settings.json` `permissions`: `.env*` 읽기·force push·main push 거부(deny), 일반 `git push`·`reset --hard`는 확인(ask). 훅(휴리스틱)보다 앞단의 선언적 방어선.
+- 감사 로그: `guard-tool.sh`가 **차단 이벤트**를 `.harness/audit/guard.jsonl`(gitignore)에 JSONL로 기록 (`ts, tool, role, branch, reason`). `HARNESS_AUDIT_LOG=<경로|off>`로 변경·해제. 집계 예: `jq -r .reason .harness/audit/guard.jsonl | sort | uniq -c`.
+- 미구현: OS 샌드박스 설정, 통과 이벤트 기록, Cursor 측 대응.
+
 ## 3. 컨텍스트 슬림
 
 - `./scripts/context-budget.sh` — 상주 문서(`AGENTS.md`, `CLAUDE.md`, `orchestrator.mdc`)와 `playbook.md`의 근사 토큰(바이트/3, 한글 보수적)을 측정. 기본 상한: 상주 합계 1500, playbook 1700 (`BUDGET_ALWAYS`/`BUDGET_PLAYBOOK` 환경변수로 조정).
