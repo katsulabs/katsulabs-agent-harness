@@ -11,6 +11,7 @@
 | 티켓 | DoD |
 |------|-----|
 | TB-006 | LLM eval A/B(`--ab`/`--bare`) — 컨텍스트 유무 효과 측정 |
+| TB-005 | Claude 권한(deny/ask) 추가 + 가드 차단 감사 로그(JSONL) |
 | TB-004 | AGENTS.md 프로젝트 정보 채움 |
 | TB-003 | README에 한계 명시 — LLM 실호출 미검증·플랫폼 범위 |
 
