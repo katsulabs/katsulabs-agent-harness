@@ -27,7 +27,7 @@
 | `stop-gate` | 에이전트 훅 | 종료 전 validate-harness |
 | `sync-adapters` | skills 변경 후 | `.cursor/skills` → `.claude/skills` (`--check`) |
 | `context-budget` | 문서 변경 후·CI | 상주 컨텍스트 토큰 예산 |
-| `run-llm-ci` | 릴리스 전·주간 | 헤드리스 `claude -p` 회귀 + 토큰/비용 (`--dry-run` 무료) |
+| `run-llm-ci` | 릴리스 전·주간 | 헤드리스 `claude -p` 회귀 + 토큰/비용 (`--dry-run` 무료, `--ab` 컨텍스트 A/B) |
 | `llm-cost` | `run-llm-ci` 후 | 토큰·비용 집계·상한 |
 | `export-release` | 배포 시 | 히스토리 없는 새 저장소 폴더 생성 (내부 기록 제거·이름 변경·todo/alignment-log 초기화) |
 | `package-skills` | 배포 시 | 스킬 6개를 단독 동작 테스트 후 `dist/skills/<name>.zip`으로 패키징 |

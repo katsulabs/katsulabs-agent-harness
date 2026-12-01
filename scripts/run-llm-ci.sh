@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # 실제 LLM 에이전트 회귀 (헤드리스 `claude -p`) + 토큰/비용 기록.
-# Usage: run-llm-ci.sh [--ids AL-01,AL-03,AL-04] [--model M] [--budget USD] [--dry-run]
+# Usage: run-llm-ci.sh [--ids AL-01,AL-03,AL-04] [--model M] [--budget USD] [--dry-run] [--bare | --ab]
+#   --bare: 프로젝트 컨텍스트(AGENTS.md·CLAUDE.md·.claude) 없는 빈 디렉터리에서 실행 (대조군)
+#   --ab:   with(저장소) / bare 두 번 실행 후 통과율·토큰·비용 차이 출력 → 컨텍스트 효과 측정
 #   --dry-run: LLM 호출 없이 fixture(good) 응답 + 가짜 usage로 파이프라인만 검증 (CI 무료)
 # 의존: bash, jq, claude CLI (실호출 시, ANTHROPIC_API_KEY 또는 로그인)
 # 산출: eval/reports/llm-run-<UTC>.json · latest-llm-run.json
@@ -9,20 +11,35 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 command -v jq >/dev/null 2>&1 || { echo "FAIL: jq 필요"; exit 1; }
 
-IDS="AL-01,AL-03,AL-04"; MODEL=""; BUDGET="0.50"; DRY=false
+IDS="AL-01,AL-03,AL-04"; MODEL=""; BUDGET="0.50"; DRY=false; BARE=false; AB=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --ids) IDS="$2"; shift 2 ;;
     --model) MODEL="$2"; shift 2 ;;
     --budget) BUDGET="$2"; shift 2 ;;
     --dry-run) DRY=true; shift ;;
+    --bare) BARE=true; shift ;;
+    --ab) AB=true; shift ;;
     *) echo "unknown arg: $1"; exit 1 ;;
   esac
 done
+if $AB; then
+  fwd=(--ids "$IDS" --budget "$BUDGET"); [[ -n "$MODEL" ]] && fwd+=(--model "$MODEL"); $DRY && fwd+=(--dry-run)
+  bash "${BASH_SOURCE[0]}" "${fwd[@]}"; bash "${BASH_SOURCE[0]}" "${fwd[@]}" --bare; rc=$?
+  w=eval/reports/latest-llm-run-with.json; b=eval/reports/latest-llm-run-bare.json
+  jq -rn --slurpfile a "$w" --slurpfile b "$b" '$a[0] as $w | $b[0] as $x |
+    "A/B  variant   pass/total  in_tok  out_tok  cost_usd",
+    ("     with      \($w.summary.pass)/\($w.summary.total)  \($w.usage.input_tokens)  \($w.usage.output_tokens)  \($w.usage.cost_usd)"),
+    ("     bare      \($x.summary.pass)/\($x.summary.total)  \($x.usage.input_tokens)  \($x.usage.output_tokens)  \($x.usage.cost_usd)"),
+    "delta(with-bare) pass: \($w.summary.pass - $x.summary.pass)"'
+  [[ "$(jq -r .status "$w")" == "PASS" ]] && exit 0 || exit 1   # bare 실패는 대조군이라 정상
+fi
 $DRY || command -v claude >/dev/null 2>&1 || { echo "FAIL: claude CLI 없음 (--dry-run 가능)"; exit 1; }
 
 BASELINE=eval/agent-tasks/harness-baseline.md
 OUT=eval/reports; mkdir -p "$OUT"
+VARIANT=with; BARE_DIR=""
+if $BARE; then VARIANT=bare; BARE_DIR="$(mktemp -d)"; trap 'rm -rf "$BARE_DIR"' EXIT; fi
 
 # must / must_not 채점 (score-agent-llm.ps1 Test-Rules 와 동일 의미, 대소문자 무시 부분 문자열)
 score() { # $1=rules.json $2=text → "ok" | "missing must: x" | "forbidden: x"
@@ -55,12 +72,15 @@ for id in "${id_arr[@]}"; do
 
   if $DRY; then
     fx="eval/agent-tasks/fixtures/al-$n-good.txt"
+    $BARE && [[ -f "eval/agent-tasks/fixtures/al-$n-bad.txt" ]] && fx="eval/agent-tasks/fixtures/al-$n-bad.txt"   # 대조군 모사
     [[ -f "$fx" ]] || { echo "skip $id: fixture 없음"; continue; }
     raw="$(jq -n --rawfile r "$fx" '{result:$r,total_cost_usd:0,duration_ms:0,usage:{input_tokens:0,output_tokens:0}}')"
   else
     args=(-p "$prompt" --output-format json --permission-mode plan --no-session-persistence --max-budget-usd "$BUDGET")
     [[ -n "$MODEL" ]] && args+=(--model "$MODEL")
-    raw="$(claude "${args[@]}" 2>/dev/null)" || raw='{"is_error":true,"result":""}'
+    if $BARE; then raw="$(cd "$BARE_DIR" && claude "${args[@]}" 2>/dev/null)" || raw='{"is_error":true,"result":""}'
+    else raw="$(claude "${args[@]}" 2>/dev/null)"; fi || true
+    [[ -n "$raw" ]] || raw='{"is_error":true,"result":""}'
     jq -e . >/dev/null 2>&1 <<<"$raw" || raw="$(jq -n --arg r "$raw" '{is_error:true,result:$r}')"
   fi
 
@@ -82,12 +102,12 @@ total=$(jq 'length' <<<"$results")
 [[ $total -gt 0 ]] || { echo "FAIL: 실행된 태스크 없음"; exit 1; }
 status=PASS; [[ $fails -eq 0 ]] || status=FAIL
 ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-report="$(jq -n --arg ts "$ts" --arg st "$status" --arg model "${MODEL:-default}" --argjson dry "$DRY" \
+report="$(jq -n --arg ts "$ts" --arg st "$status" --arg model "${MODEL:-default}" --argjson dry "$DRY" --arg variant "$VARIANT" \
   --argjson r "$results" --argjson i "$in_tok" --argjson o "$out_tok" --argjson c "$cost" \
-  '{suite:"llm-run",timestamp:$ts,status:$st,model:$model,dry_run:$dry,
+  '{suite:"llm-run",timestamp:$ts,status:$st,model:$model,dry_run:$dry,variant:$variant,
     summary:{pass:($r|map(select(.pass))|length),fail:($r|map(select(.pass|not))|length),total:($r|length)},
     usage:{input_tokens:$i,output_tokens:$o,cost_usd:$c},results:$r}')"
 stamp="${ts//[:-]/}"
-echo "$report" > "$OUT/llm-run-$stamp.json"; echo "$report" > "$OUT/latest-llm-run.json"
+echo "$report" > "$OUT/llm-run-$stamp-$VARIANT.json"; echo "$report" > "$OUT/latest-llm-run.json"; echo "$report" > "$OUT/latest-llm-run-$VARIANT.json"
 echo "$status: llm-run ($total tasks, dry=$DRY, \$$cost) -> $OUT/latest-llm-run.json"
 [[ $fails -eq 0 ]]
