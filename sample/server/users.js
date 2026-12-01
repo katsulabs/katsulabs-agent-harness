@@ -14,8 +14,10 @@ function parsePagination(query = {}) {
 
 function listUsers(query = {}) {
   const { page, size } = parsePagination(query);
+  const q = String(query.q ?? '').trim().toLowerCase();
+  const matched = q ? USERS.filter((u) => u.name.toLowerCase().includes(q)) : USERS;
   const start = (page - 1) * size;
-  const items = USERS.slice(start, start + size);
+  const items = matched.slice(start, start + size);
   return { items, page, size };
 }
 
