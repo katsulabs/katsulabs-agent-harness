@@ -28,8 +28,13 @@ run 2 Backend "$(editj client/a.js)" "BE client denied"
 run 0 Contract "$(editj x/api-spec/openapi.yaml)" "contract nested openapi allowed"
 run 2 Contract "$(editj server/a.js)" "contract server denied"
 run 0 Frontend "$(editj apps/web/a.tsx)" "FE web allowed"
+run 0 Backend "$(editj sample/server/users.js)" "BE sample server allowed"
+run 2 Backend "$(editj sample/api-spec/users.yaml)" "BE sample spec denied"
+run 0 Contract "$(editj sample/api-spec/users.yaml)" "contract sample spec allowed"
+run 2 Contract "$(editj sample/server/users.js)" "contract sample server denied"
+run 0 Frontend "$(editj sample/client/user-list.html)" "FE sample client allowed"
 run 2 Nope "$(editj a)" "unknown role denied"
 run 0 "" "$(editj anything)" "no role passes"
 
-if [[ $fails -eq 0 ]]; then echo "PASS: guard-tool (13 cases)"; exit 0; fi
+if [[ $fails -eq 0 ]]; then echo "PASS: guard-tool (18 cases)"; exit 0; fi
 echo "FAIL: guard-tool ($fails)"; exit 1

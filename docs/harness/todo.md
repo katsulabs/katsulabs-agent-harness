@@ -10,6 +10,7 @@
 
 | 티켓 | DoD |
 |------|-----|
+| TB-009 | 가드 역할 범위에 `sample/**` 추가 — HARNESS_ROLE로 sample 편집 가능 |
 | TB-004 | AGENTS.md 프로젝트 정보 채움 |
 | TB-003 | README에 한계 명시 — LLM 실호출 미검증·플랫폼 범위 |
 
