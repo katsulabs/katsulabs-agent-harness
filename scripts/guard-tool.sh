@@ -13,7 +13,15 @@ cwd="$(jq -r '.cwd // empty' <<<"$input")"
 [[ -n "$cwd" && -d "$cwd" ]] || cwd="$ROOT"
 branch="$(git -C "$cwd" branch --show-current 2>/dev/null || true)"
 
-deny() { echo "BLOCKED(harness): $1" >&2; exit 2; }
+# 감사 로그: 차단 이벤트를 JSONL로 기록 (기본 .harness/audit/guard.jsonl, gitignore). HARNESS_AUDIT_LOG=off 로 끔
+audit() {
+  local f="${HARNESS_AUDIT_LOG:-$ROOT/.harness/audit/guard.jsonl}"
+  [[ "$f" == "off" ]] && return 0
+  mkdir -p "$(dirname "$f")" 2>/dev/null || return 0
+  jq -nc --arg t "$(date -u +%FT%TZ)" --arg tool "$tool" --arg role "${HARNESS_ROLE:-}" \
+    --arg br "$branch" --arg why "$1" '{ts:$t,tool:$tool,role:$role,branch:$br,reason:$why}' >>"$f" 2>/dev/null || true
+}
+deny() { audit "$1"; echo "BLOCKED(harness): $1" >&2; exit 2; }
 
 case "$tool" in
   Bash)

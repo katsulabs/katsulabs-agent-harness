@@ -31,5 +31,13 @@ run 0 Frontend "$(editj apps/web/a.tsx)" "FE web allowed"
 run 2 Nope "$(editj a)" "unknown role denied"
 run 0 "" "$(editj anything)" "no role passes"
 
-if [[ $fails -eq 0 ]]; then echo "PASS: guard-tool (13 cases)"; exit 0; fi
+# 감사 로그: 차단 시 JSONL 1줄, 통과 시 무기록
+log="$tmp/audit.jsonl"
+HARNESS_AUDIT_LOG="$log" bash "$ROOT/scripts/guard-tool.sh" <<<"$(bashj 'git push origin main')" >/dev/null 2>&1
+[[ "$(wc -l <"$log" 2>/dev/null | tr -d ' ')" == "1" ]] && jq -e '.reason|test("main")' "$log" >/dev/null 2>&1 \
+  || { echo "FAIL: audit log on deny"; fails=$((fails + 1)); }
+HARNESS_AUDIT_LOG="$log" bash "$ROOT/scripts/guard-tool.sh" <<<"$(bashj 'git status')" >/dev/null 2>&1
+[[ "$(wc -l <"$log" | tr -d ' ')" == "1" ]] || { echo "FAIL: audit log on allow"; fails=$((fails + 1)); }
+
+if [[ $fails -eq 0 ]]; then echo "PASS: guard-tool (15 cases)"; exit 0; fi
 echo "FAIL: guard-tool ($fails)"; exit 1
