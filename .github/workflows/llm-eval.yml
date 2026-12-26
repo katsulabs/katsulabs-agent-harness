@@ -1,13 +1,19 @@
 name: llm-eval
 
 # 실제 LLM 에이전트 회귀 + 토큰/비용 기록. 수동 실행 또는 주간 스케줄.
-# 필요: repo secret ANTHROPIC_API_KEY. PR 게이트(harness-gate)와 분리 — 비용 통제.
+# 백엔드: katsulabs-llm (Anthropic Messages 호환 엔드포인트) — `claude -p`를 ANTHROPIC_BASE_URL로 연결.
+# 필요: repo secret FAILURE_API_KEY (katsulabs-llm .env의 같은 이름 키).
+# 선택: repo variable KATSULABS_LLM_BASE_URL (기본 https://llm.katsulabs.org) · LLM_EVAL_MODEL (기본 gemma4:26b).
+# PR 게이트(harness-gate)와 분리 — 비용 통제.
 on:
   workflow_dispatch:
     inputs:
       ids:
         description: 'Task IDs (comma-separated)'
         default: 'AL-01,AL-03,AL-04'
+      model:
+        description: 'Model (비우면 vars.LLM_EVAL_MODEL 또는 gemma4:26b)'
+        default: ''
       budget:
         description: 'Per-task max USD'
         default: '0.50'
@@ -24,16 +30,31 @@ jobs:
   llm-eval:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      LLM_EVAL_MODEL: ${{ inputs.model || vars.LLM_EVAL_MODEL || 'gemma4:26b' }}
+      LLM_BASE_URL: ${{ vars.KATSULABS_LLM_BASE_URL || 'https://llm.katsulabs.org' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check LLM key
+        env:
+          LLM_API_KEY: ${{ secrets.FAILURE_API_KEY }}
+        run: |
+          if [[ -z "$LLM_API_KEY" ]]; then
+            echo "::error title=llm-eval::repo secret FAILURE_API_KEY 없음 — Settings > Secrets and variables > Actions 확인"
+            exit 1
+          fi
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
       - name: Run LLM eval
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_BASE_URL: ${{ env.LLM_BASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.FAILURE_API_KEY }}
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ env.LLM_EVAL_MODEL }}
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
         run: |
           bash ./scripts/run-llm-ci.sh \
             --ids "${{ inputs.ids || 'AL-01,AL-03,AL-04' }}" \
+            --model "$LLM_EVAL_MODEL" \
             --budget "${{ inputs.budget || '0.50' }}"
       - name: Cost gate
         if: always()

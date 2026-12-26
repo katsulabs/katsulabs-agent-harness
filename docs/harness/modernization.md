@@ -58,7 +58,7 @@
 - **A/B (TB-006):** `./scripts/run-llm-ci.sh --ab [--dry-run]` — 저장소 컨텍스트(with) vs 빈 디렉터리(bare, `--bare`)로 같은 태스크를 두 번 돌려 통과율·토큰·비용 차이를 출력. 리포트에 `variant` 필드, `latest-llm-run-{with,bare}.json`. `--ab` 종료 코드는 with 기준(bare 실패는 대조군이라 정상). `--dry-run`의 bare는 `-bad` fixture로 모사하므로 **파이프라인 검증용**이며 실제 효과는 실호출로만 측정된다. 사용자 전역 `~/.claude/CLAUDE.md`는 bare에도 로드될 수 있어 격리가 완전하지 않다. 멀티턴(도구 실행) 확장은 미구현.
 - 프롬프트는 `eval/agent-tasks/harness-baseline.md`, 채점 규칙은 `eval/agent-tasks/expected/al-*.json`(`must`/`must_not`/`must_any`)을 재사용 — 수동 세션과 같은 기준.
 - 리포트: `eval/reports/llm-run-<UTC>.json`, `latest-llm-run.json` (입력·출력 토큰, `cost_usd`, 태스크별 결과). 커밋하지 않음(.gitignore).
-- CI: `.github/workflows/llm-eval.yml` — 수동 실행 + 주간 스케줄, `ANTHROPIC_API_KEY` secret 필요. PR 게이트(`harness-gate`)와 분리해 비용 통제. 총비용 상한 초과 시 실패.
+- CI: `.github/workflows/llm-eval.yml` — 수동 실행 + 주간 스케줄, katsulabs-llm(`ANTHROPIC_BASE_URL`)로 실행 — repo secret `FAILURE_API_KEY` 필요(없으면 첫 단계에서 명확히 실패), 모델은 `vars.LLM_EVAL_MODEL`. PR 게이트(`harness-gate`)와 분리해 비용 통제. 총비용 상한 초과 시 실패.
 - 현재 자동화 대상은 단일 프롬프트로 채점 가능한 태스크(AL-01·03·04 기본). `/claude` 라우팅 태스크(AL-06~14)는 도구 실행 흐름 검증이 필요해 수동 유지.
 - 기존 `cost-summary`(스크립트 소요 시간 추정)와 별개 — 실제 토큰/비용은 `llm-cost`.
 

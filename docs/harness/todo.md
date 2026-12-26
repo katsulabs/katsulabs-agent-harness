@@ -4,6 +4,7 @@
 
 | 티켓 | 상태 | DoD |
 |------|------|-----|
+| TB-010 | 진행 | llm-eval을 katsulabs-llm로 전환(ANTHROPIC_BASE_URL + secret FAILURE_API_KEY), 키 누락 가드, run-llm-ci stderr·오류 출력 |
 | TB-001 | 진행 | (예시) 첫 티켓 — `first-ticket.md` 따라 DoD를 적는다 |
 
 ## 완료
