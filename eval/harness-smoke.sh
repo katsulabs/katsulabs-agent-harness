@@ -35,7 +35,13 @@ bash ./scripts/run-agent-llm-eval.sh; record 'agent-llm-eval' $? 'agent-llm-eval
 
 bash ./scripts/score-agent-llm.sh; record 'score-agent-llm' $? 'score-agent-llm 실패'
 
-bash ./scripts/verify-dispatch.sh; record 'verify-dispatch' $? 'verify-dispatch 실패'
+# 브랜치 규약은 작업 브랜치에서만 검사. main 푸시(머지 직후) CI에서는 건너뛴다.
+smoke_branch="$(git branch --show-current 2>/dev/null || true)"; [[ -n "$smoke_branch" ]] || smoke_branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-}}"
+if [[ "$smoke_branch" == "main" ]]; then
+  echo 'SKIP: verify-dispatch (main)'; record 'verify-dispatch' 0 'main에서는 건너뜀'
+else
+  bash ./scripts/verify-dispatch.sh; record 'verify-dispatch' $? 'verify-dispatch 실패'
+fi
 
 # 현대화(TB-029): 훅 가드 · 어댑터 · 컨텍스트 예산 · LLM 러너 파이프라인(dry-run, 무료)
 bash ./eval/guard-tool.test.sh; record 'guard-tool' $? 'guard-tool 훅 테스트 실패'
