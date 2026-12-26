@@ -26,7 +26,7 @@ AI 코딩 에이전트에게 **누가 · 무엇을 · 어떤 순서로 · 어떤
 
 - Git, Bash (macOS / Linux / Git Bash), `jq` (훅·LLM eval), Node 20 (`sample/` 테스트)
 - Windows 네이티브: PowerShell 7.4+ (`pwsh`) — [setup-shell.md](docs/harness/setup-shell.md)
-- LLM 실호출 eval만 `claude` CLI + `ANTHROPIC_API_KEY`
+- LLM 실호출 eval만 `claude` CLI + Anthropic 호환 엔드포인트 키 (CI: katsulabs-llm, repo secret `FAILURE_API_KEY`)
 
 ### 빠른 시작
 
@@ -140,7 +140,7 @@ It is not an app starter and not an agent platform. It is a **convention + verif
 
 - Git, Bash (macOS / Linux / Git Bash), `jq` (hooks, LLM eval), Node 20 (for `sample/` tests)
 - Native Windows: PowerShell 7.4+ (`pwsh`) — see [setup-shell.md](docs/harness/setup-shell.md)
-- Real-LLM eval only: `claude` CLI + `ANTHROPIC_API_KEY`
+- Real-LLM eval only: `claude` CLI + an Anthropic-compatible endpoint key (CI: katsulabs-llm, repo secret `FAILURE_API_KEY`)
 
 ### Quick start
 

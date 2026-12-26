@@ -38,8 +38,9 @@ $DRY || command -v claude >/dev/null 2>&1 || { echo "FAIL: claude CLI 없음 (--
 
 BASELINE=eval/agent-tasks/harness-baseline.md
 OUT=eval/reports; mkdir -p "$OUT"
+ERRF="$(mktemp)"; trap 'rm -f "$ERRF"' EXIT   # claude stderr — 실패 원인 출력용
 VARIANT=with; BARE_DIR=""
-if $BARE; then VARIANT=bare; BARE_DIR="$(mktemp -d)"; trap 'rm -rf "$BARE_DIR"' EXIT; fi
+if $BARE; then VARIANT=bare; BARE_DIR="$(mktemp -d)"; trap 'rm -rf "$BARE_DIR" "$ERRF"' EXIT; fi
 
 # must / must_not 채점 (score-agent-llm.ps1 Test-Rules 와 동일 의미, 대소문자 무시 부분 문자열)
 score() { # $1=rules.json $2=text → "ok" | "missing must: x" | "forbidden: x"
@@ -78,10 +79,14 @@ for id in "${id_arr[@]}"; do
   else
     args=(-p "$prompt" --output-format json --permission-mode plan --no-session-persistence --max-budget-usd "$BUDGET")
     [[ -n "$MODEL" ]] && args+=(--model "$MODEL")
-    if $BARE; then raw="$(cd "$BARE_DIR" && claude "${args[@]}" 2>/dev/null)" || raw='{"is_error":true,"result":""}'
-    else raw="$(claude "${args[@]}" 2>/dev/null)"; fi || true
+    : >"$ERRF"
+    if $BARE; then raw="$(cd "$BARE_DIR" && claude "${args[@]}" 2>"$ERRF")" || true
+    else raw="$(claude "${args[@]}" 2>"$ERRF")" || true; fi
     [[ -n "$raw" ]] || raw='{"is_error":true,"result":""}'
     jq -e . >/dev/null 2>&1 <<<"$raw" || raw="$(jq -n --arg r "$raw" '{is_error:true,result:$r}')"
+    if jq -e '.is_error == true' >/dev/null 2>&1 <<<"$raw"; then   # 인증·연결 오류를 숨기지 않는다
+      echo "  LLM 오류 $id: $( { jq -r '.result // empty' <<<"$raw"; cat "$ERRF"; } | tr '\n' ' ' | cut -c1-400)"
+    fi
   fi
 
   text="$(jq -r '.result // ""' <<<"$raw")"
