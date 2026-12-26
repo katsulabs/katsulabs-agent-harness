@@ -52,8 +52,16 @@ Add-Check 'agent-llm-eval' ($LASTEXITCODE -eq 0) 'agent-llm-eval 템플릿 실�
 & pwsh -NoProfile -File (Join-Path $root 'scripts/score-agent-llm.ps1') -Fixture
 Add-Check 'score-agent-llm' ($LASTEXITCODE -eq 0) 'score-agent-llm fixture 실패'
 
-& pwsh -NoProfile -File (Join-Path $root 'scripts/verify-dispatch.ps1')
-Add-Check 'verify-dispatch' ($LASTEXITCODE -eq 0) 'verify-dispatch 실패'
+# 브랜치 규약은 작업 브랜치에서만 검사. main 푸시(머지 직후) CI에서는 건너뛴다.
+$smokeBranch = (git branch --show-current 2>$null)
+if (-not $smokeBranch) { $smokeBranch = if ($env:GITHUB_HEAD_REF) { $env:GITHUB_HEAD_REF } else { $env:GITHUB_REF_NAME } }
+if ($smokeBranch -eq 'main') {
+    Write-Host 'SKIP: verify-dispatch (main)'
+    Add-Check 'verify-dispatch' $true 'main에서는 건너뜀'
+} else {
+    & pwsh -NoProfile -File (Join-Path $root 'scripts/verify-dispatch.ps1')
+    Add-Check 'verify-dispatch' ($LASTEXITCODE -eq 0) 'verify-dispatch 실패'
+}
 
 # 4. eval 아티팩트
 foreach ($f in @(
